@@ -136,3 +136,51 @@ test('upgrade link: from the admin number, digits only, empty when not set or no
   assert.equal(upgradeUrl({ upgradeWhatsapp: '123' }), '');
   assert.equal(upgradeUrl(null), '');
 });
+
+import { sanitizePlans, sanitizePlanSettings, validatePayment, buildPayment, accountRow } from './plans.js';
+
+test('sanitizePlans keeps numbers inside safe ranges and falls back to the current value for junk', () => {
+  const out = sanitizePlans({ free: { name: '  Free  ', priceMonthly: '-5', maxActiveListings: '3.6', maxPhotos: '99', revealsPerDay: '0', featured: true },
+                              business: { priceMonthly: 'abc', maxActiveListings: '', verifiedBadge: false }, ghost: { name: 'x' } }, cfg.plans);
+  assert.deepEqual(Object.keys(out), ['free', 'business', 'pro']);
+  assert.equal(out.free.name, 'Free'); assert.equal(out.free.priceMonthly, 0); assert.equal(out.free.maxActiveListings, 4);
+  assert.equal(out.free.maxPhotos, 6); assert.equal(out.free.revealsPerDay, 1); assert.equal(out.free.featured, true);
+  assert.equal(out.business.priceMonthly, 0); assert.equal(out.business.maxActiveListings, 50); assert.equal(out.business.verifiedBadge, false);
+  assert.deepEqual(out.pro, { ...cfg.plans.pro });
+  assert.equal(sanitizePlans({ free: { name: '' } }, cfg.plans).free.name, 'Free');
+  assert.equal(sanitizePlans({ free: { priceMonthly: 99999999999 } }, cfg.plans).free.priceMonthly, 10000000);
+});
+test('sanitizePlanSettings: trial days 1 to 90, trial plan must exist, WhatsApp number digits only', () => {
+  assert.deepEqual(sanitizePlanSettings({ trialDays: '30', trialPlan: 'pro', upgradeWhatsapp: '+91 98765-43210' }, cfg.plans), { trialDays: 30, trialPlan: 'pro', upgradeWhatsapp: '919876543210' });
+  assert.deepEqual(sanitizePlanSettings({ trialDays: '0', trialPlan: 'nope', upgradeWhatsapp: '123' }, cfg.plans), { trialDays: 1, trialPlan: 'business', upgradeWhatsapp: '' });
+  assert.equal(sanitizePlanSettings({ trialDays: 500 }, cfg.plans).trialDays, 90);
+  assert.equal(sanitizePlanSettings({ trialDays: 'x' }, cfg.plans).trialDays, 14);
+  assert.equal(sanitizePlanSettings(null, cfg.plans).trialPlan, 'business');
+});
+test('validatePayment: needs a paid plan, 1 to 24 whole months, an amount (0 allowed), short reference and note', () => {
+  const ok = { plan: 'business', months: '3', amount: '2997', upiRef: 'UPI123', note: '' };
+  assert.deepEqual(validatePayment(ok, cfg), {});
+  assert.deepEqual(validatePayment({ ...ok, amount: '0' }, cfg), {});
+  assert.ok(validatePayment({ ...ok, plan: 'free' }, cfg).plan); assert.ok(validatePayment({ ...ok, plan: 'gold' }, cfg).plan); assert.ok(validatePayment({ ...ok, plan: '' }, cfg).plan);
+  for (const m of ['0', '25', '1.5', '', 'x']) assert.ok(validatePayment({ ...ok, months: m }, cfg).months, m);
+  for (const a of ['', '-1', 'x', '10000001']) assert.ok(validatePayment({ ...ok, amount: a }, cfg).amount, a);
+  assert.ok(validatePayment({ ...ok, upiRef: 'x'.repeat(41) }, cfg).upiRef); assert.ok(validatePayment({ ...ok, note: 'x'.repeat(201) }, cfg).note);
+});
+test('buildPayment: the log record and the account patch; paying early adds on to the current end', () => {
+  const a = acct({ createdAt: NOW - 90 * DAY_MS, plan: 'business', paidUntil: NOW + 10 * DAY_MS });
+  const { record, accountPatch } = buildPayment({ uid: 'u1', businessName: 'F', account: a, plan: 'pro', months: 2, amount: 1998, upiRef: ' ref1 ', note: 'n', adminUid: 'adm', nowMs: NOW });
+  assert.equal(record.paidUntil, NOW + 10 * DAY_MS + 60 * DAY_MS); assert.equal(record.upiRef, 'ref1'); assert.equal(record.byAdmin, 'adm'); assert.equal(record.at, NOW);
+  assert.deepEqual(accountPatch, { plan: 'pro', paidUntil: record.paidUntil });
+  assert.equal(buildPayment({ uid: 'u', account: acct(), plan: 'business', months: 1, amount: 0, nowMs: NOW }).record.paidUntil, NOW + 30 * DAY_MS);
+});
+test('accountRow: plain words for each state, over-limit and ending-soon flags', () => {
+  const row = (a, used) => accountRow(a, cfg, NOW, used);
+  assert.match(row(acct(), 0).label, /^Trial - 11 days left/); assert.equal(row(acct(), 0).endingSoon, false);
+  assert.equal(row(acct({ createdAt: NOW - 12 * DAY_MS - 1000 }), 0).endingSoon, true);
+  assert.match(row(acct({ createdAt: NOW - 20 * DAY_MS }), 3).label, /^Trial ended .* - now Free$/);
+  assert.equal(row(acct({ createdAt: NOW - 20 * DAY_MS }), 3).overLimit, true); assert.equal(row(acct({ createdAt: NOW - 20 * DAY_MS }), 2).overLimit, false);
+  assert.match(row(acct({ createdAt: NOW - 90 * DAY_MS, plan: 'pro', paidUntil: NOW + 20 * DAY_MS }), 1).label, /^Pro - paid until .* \(20 days\)$/);
+  assert.match(row(acct({ createdAt: NOW - 90 * DAY_MS, plan: 'pro', paidUntil: NOW - DAY_MS }), 1).label, /^Paid plan ended .* now Free$/);
+  assert.equal(row(acct({ paused: true }), 0).label, 'Paused'); assert.equal(row(null, 0).label, 'No account yet');
+  assert.match(row(acct({ createdAt: NOW - 90 * DAY_MS, plan: 'pro', paidUntil: NOW + DAY_MS }), 1).label, /\(1 day\)$/);
+});

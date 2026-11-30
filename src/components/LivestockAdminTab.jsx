@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLivestockConfig } from '../livestock/useLivestockConfig';
 import { displayState, newReportCount } from '../livestock/logic';
 import PhotoThumb from '../livestock/PhotoThumb';
+import LivestockPlansAdmin from './LivestockPlansAdmin';
 import {
     subscribeReports, setReportStatus, deleteReport,
     subscribeAllListings, subscribeAccounts, approveListing, rejectListing, deleteListing, getContactPhone, saveConfig, setAccountFlag,
@@ -72,6 +73,8 @@ const LivestockAdminTab = () => {
                     <button onClick={saveSettings} style={{ marginTop: 12, padding: '0.6rem 1.4rem' }}>Save settings</button>
                 </div>
             )}
+
+            {loaded && <LivestockPlansAdmin config={config} accounts={accounts} items={items} adminUid={user.uid} />}
 
             <div style={{ border: '1px solid #fecaca', borderRadius: 8, padding: '0.8rem 1rem', marginBottom: '1rem', background: reports.length ? '#fff7f7' : '#f8fafc' }}>
                 <strong>Reports</strong> <span style={{ color: '#64748b' }}>({newReportCount(reports)} new, {reports.length} in all)</span>

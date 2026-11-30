@@ -120,3 +120,82 @@ export const upgradeUrl = (config) => {
     const d = String((config && config.upgradeWhatsapp) || '').replace(/\D/g, '');
     return d.length >= 10 && d.length <= 15 ? 'https://wa.me/' + d + '?text=' + encodeURIComponent('I would like to upgrade my KisanBazaar livestock plan.') : '';
 };
+
+// ---- admin side (Phase 3, night 3): saving settings, marking payments, one row of the accounts table ----
+
+const clampInt = (v, lo, hi, fallback) => {
+    const n = Math.round(Number(v));
+    return Number.isFinite(n) && String(v).trim() !== '' ? Math.max(lo, Math.min(hi, n)) : fallback;
+};
+
+// The plans as they are saved: every number kept inside a sane range, so a typing slip cannot save nonsense. Plan ids are kept as they are.
+export const sanitizePlans = (draft, current) => {
+    const out = {};
+    Object.keys(current || {}).forEach((id) => {
+        const d = (draft && draft[id]) || {};
+        const c = current[id] || {};
+        out[id] = {
+            name: String(d.name === undefined ? c.name : d.name).trim().slice(0, 30) || c.name || id,
+            priceMonthly: clampInt(d.priceMonthly, 0, 10000000, num(c.priceMonthly, 0)),
+            maxActiveListings: clampInt(d.maxActiveListings, 0, 10000, num(c.maxActiveListings, 0)),
+            maxPhotos: clampInt(d.maxPhotos, 1, HARD_MAX_PHOTOS, num(c.maxPhotos, 4)),
+            revealsPerDay: clampInt(d.revealsPerDay, 1, 5000, num(c.revealsPerDay, 20)),
+            featured: d.featured === undefined ? !!c.featured : d.featured === true,
+            verifiedBadge: d.verifiedBadge === undefined ? !!c.verifiedBadge : d.verifiedBadge === true,
+        };
+    });
+    return out;
+};
+
+// Trial days (1 to 90), the plan the trial gives (must exist), and the upgrade WhatsApp number (digits only, 10 to 15, or empty).
+export const sanitizePlanSettings = (draft, plans) => {
+    const ids = Object.keys(plans || {});
+    const digits = String((draft && draft.upgradeWhatsapp) || '').replace(/\D/g, '');
+    return {
+        trialDays: clampInt(draft && draft.trialDays, 1, 90, 14),
+        trialPlan: ids.includes(draft && draft.trialPlan) ? draft.trialPlan : (ids.includes('business') ? 'business' : ids[0] || FREE_PLAN_ID),
+        upgradeWhatsapp: digits.length >= 10 && digits.length <= 15 ? digits : '',
+    };
+};
+
+// "Mark paid" form. Returns { field: message }; empty = valid. The plan must be an existing plan other than Free.
+export const validatePayment = ({ plan, months, amount, upiRef, note }, config) => {
+    const e = {};
+    if (!plan || plan === FREE_PLAN_ID || !(config.plans && config.plans[plan])) e.plan = 'Choose a paid plan';
+    const m = Number(months);
+    if (!Number.isInteger(m) || m < 1 || m > 24) e.months = 'Months must be a whole number from 1 to 24';
+    const a = Number(amount);
+    if (String(amount).trim() === '' || !Number.isFinite(a) || a < 0 || a > 10000000) e.amount = 'Enter the amount paid in rupees (0 for a free grant)';
+    if (String(upiRef || '').length > 40) e.upiRef = 'UPI reference is too long (40 characters at most)';
+    if (String(note || '').length > 200) e.note = 'Note is too long (200 characters at most)';
+    return e;
+};
+
+// What is written when the admin marks a payment: the log record and the new plan fields for the account.
+export const buildPayment = ({ uid, businessName, account, plan, months, amount, upiRef, note, adminUid, nowMs }) => {
+    const paidUntil = paidUntilAfter(account, nowMs, months);
+    return {
+        record: {
+            uid, businessName: String(businessName || '').slice(0, 120), plan, months: Number(months), amount: Number(amount),
+            upiRef: String(upiRef || '').trim().slice(0, 40), note: String(note || '').trim().slice(0, 200),
+            paidUntil, at: nowMs, byAdmin: String(adminUid || ''),
+        },
+        accountPatch: { plan, paidUntil },
+    };
+};
+
+// One row of the admin's accounts table, in plain words.
+export const accountRow = (account, config, nowMs, activeCount) => {
+    const a = resolveAccess(account, config, nowMs);
+    const limit = num(a.plan.maxActiveListings, 0);
+    const date = (ms) => new Date(ms).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    let label;
+    if (a.state === 'paused') label = 'Paused';
+    else if (a.state === 'paid') label = `${a.plan.name || a.planId} - paid until ${date(a.paidUntil)} (${a.paidDaysLeft} day${a.paidDaysLeft === 1 ? '' : 's'})`;
+    else if (a.state === 'paid_ended') label = `Paid plan ended ${date(a.paidUntil)} - now Free`;
+    else if (a.state === 'trial') label = `Trial - ${a.trialDaysLeft} day${a.trialDaysLeft === 1 ? '' : 's'} left (ends ${date(a.trialEndsAt)})`;
+    else if (a.state === 'trial_ended') label = a.trialEndsAt ? `Trial ended ${date(a.trialEndsAt)} - now Free` : 'Free';
+    else label = 'No account yet';
+    const endsInDays = a.state === 'trial' ? a.trialDaysLeft : a.state === 'paid' ? a.paidDaysLeft : null;
+    return { state: a.state, planId: a.planId, label, active: activeCount, limit, overLimit: activeCount > limit, endingSoon: endsInDays !== null && endsInDays <= 3 };
+};

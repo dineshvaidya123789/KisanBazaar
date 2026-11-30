@@ -230,3 +230,18 @@ export const revealPhone = async (listingId) => {
         throw err;
     }
 };
+
+// ---- plans and payments (admin only; the database rules let only the admin write these fields and the payment log) ----
+// Marking a payment writes the log record and the account's new plan and paid-until date together, so one cannot exist without the other.
+export const markPaid = async ({ uid, record, accountPatch }) => {
+    const batch = writeBatch(db);
+    batch.set(doc(collection(db, 'livestockPayments')), record);
+    batch.set(doc(db, 'livestockAccounts', uid), accountPatch, { merge: true });
+    await batch.commit();
+};
+export const subscribePayments = (cb) =>
+    onSnapshot(query(collection(db, 'livestockPayments'), orderBy('at', 'desc'), limit(100)),
+        (snap) => cb(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
+        (err) => { console.error('payments', err); cb([]); });
+export const setPaused = (uid, paused) => setAccountFlag(uid, { paused: !!paused });
+export const setTrialEnd = (uid, trialEndsAt) => setAccountFlag(uid, { trialEndsAt });
