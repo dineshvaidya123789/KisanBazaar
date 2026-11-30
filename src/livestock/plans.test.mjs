@@ -109,3 +109,30 @@ test('admin extend: adds days to the later of now and the current end; mark paid
   assert.equal(paidUntilAfter({ paidUntil: NOW + 10 * DAY_MS }, NOW, 2), NOW + 70 * DAY_MS);
   assert.equal(paidUntilAfter({ paidUntil: NOW - 10 * DAY_MS }, NOW, 1), NOW + 30 * DAY_MS);
 });
+
+import { isActive, planSummary, upgradeUrl } from './plans.js';
+
+test('isActive: pending and live count while not expired; others do not', () => {
+  const L = (status, d) => ({ status, expiresAt: NOW + d * DAY_MS });
+  assert.equal(isActive(L('approved', 1), NOW), true); assert.equal(isActive(L('pending', 1), NOW), true);
+  assert.equal(isActive(L('approved', -1), NOW), false); assert.equal(isActive(L('rejected', 1), NOW), false);
+  assert.equal(isActive(L('sold', 1), NOW), false); assert.equal(isActive(null, NOW), false);
+});
+test('banner summary for each state', () => {
+  const s = (a, used = 1, c = cfg) => planSummary(resolveAccess(a, c, NOW), used, c);
+  assert.deepEqual(s(null, 0), { kind: 'new', n: 14, max: 50, used: 0, plan: 'Business', remind: null });
+  assert.deepEqual(s(acct()), { kind: 'trial', n: 11, max: 50, used: 1, plan: 'Business', remind: null });
+  const near = s(acct({ createdAt: NOW - 12 * DAY_MS - 1000 }));
+  assert.equal(near.kind, 'trial'); assert.equal(near.n, 2); assert.equal(near.remind, 'last_days');
+  assert.deepEqual(s(acct({ createdAt: NOW - 20 * DAY_MS }), 2), { kind: 'free_after_trial', n: 0, max: 2, used: 2, plan: 'Free', remind: 'ended' });
+  assert.deepEqual(s(acct({ createdAt: NOW - 90 * DAY_MS, plan: 'pro', paidUntil: NOW + 20 * DAY_MS })), { kind: 'paid', n: 20, max: 200, used: 1, plan: 'Pro', remind: null });
+  assert.equal(s(acct({ createdAt: NOW - 90 * DAY_MS, plan: 'pro', paidUntil: NOW - DAY_MS })).kind, 'free_after_paid');
+  const paused = s(acct({ paused: true }));
+  assert.equal(paused.kind, 'paused'); assert.equal(paused.remind, null);
+});
+test('upgrade link: from the admin number, digits only, empty when not set or not a number', () => {
+  assert.equal(upgradeUrl(cfg), '');
+  assert.equal(upgradeUrl({ upgradeWhatsapp: '+91 98765-43210' }).startsWith('https://wa.me/919876543210?text='), true);
+  assert.equal(upgradeUrl({ upgradeWhatsapp: '123' }), '');
+  assert.equal(upgradeUrl(null), '');
+});

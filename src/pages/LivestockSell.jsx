@@ -9,8 +9,10 @@ import { makeT } from '../livestock/texts';
 import { OWNER_TYPES, PRICE_TYPES, PURPOSES, SEXES } from '../livestock/config';
 import { enabledCategories, validateListing, statusForSellerSubmit } from '../livestock/logic';
 import {
-    subscribeAccount, ensureAccount, createListing, updateListing, getContactPhone,
+    subscribeAccount, ensureAccount, createListing, updateListing, getContactPhone, subscribeMyListings,
 } from '../livestock/livestockService';
+import PlanBanner from '../livestock/PlanBanner';
+import { resolveAccess, countActive, canPostMore, isActive, photoLimit } from '../livestock/plans';
 import { isValidImageFile } from '../utils/imageCompression';
 import { getDoc, doc } from 'firebase/firestore';
 import { db } from '../firebase';
@@ -36,6 +38,7 @@ const LivestockSell = () => {
     const isAdmin = !!user && user.role === 'Admin';
 
     const [account, setAccount] = useState(null);
+    const [accountReady, setAccountReady] = useState(false); // false until the account answer has arrived (null = no account yet)
     const [form, setForm] = useState(null);
     const [existing, setExisting] = useState(null);
     const [keepPhotos, setKeepPhotos] = useState([]);
@@ -43,9 +46,13 @@ const LivestockSell = () => {
     const [errors, setErrors] = useState({});
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState('');
+    const [messageBad, setMessageBad] = useState(false);
+    const [myListings, setMyListings] = useState(null);
     const [notYours, setNotYours] = useState(false);
 
-    useEffect(() => (user ? subscribeAccount(user.uid, setAccount) : undefined), [user && user.uid]);
+    useEffect(() => (user ? subscribeAccount(user.uid, (a) => { setAccount(a); setAccountReady(true); }) : undefined), [user && user.uid]);
+    // The seller's own listings, to count them against the plan's limit (not needed for the admin).
+    useEffect(() => (user && user.role !== 'Admin' ? subscribeMyListings(user.uid, setMyListings) : undefined), [user && user.uid, user && user.role]);
 
     // Load the listing when editing; otherwise start a blank form.
     useEffect(() => {
@@ -93,10 +100,12 @@ const LivestockSell = () => {
     const breeds = config.breeds[form.category] || [];
     const isGoat = form.category === 'goat';
     const photoCount = keepPhotos.length + newFiles.length;
+    // Photos allowed in one listing: the seller's plan (the admin keeps the general setting).
+    const maxPhotos = isAdmin || !accountReady ? config.maxPhotos : photoLimit(resolveAccess(account, config, Date.now()), config);
 
     const onPickPhotos = (e) => {
         const picked = Array.from(e.target.files || []).filter(isValidImageFile);
-        const room = config.maxPhotos - photoCount;
+        const room = maxPhotos - photoCount;
         setNewFiles((cur) => [...cur, ...picked.slice(0, Math.max(0, room))]);
         e.target.value = '';
     };
@@ -106,10 +115,21 @@ const LivestockSell = () => {
         const errs = validateListing(form, existing && existing.category ? { ...config, categories: { ...config.categories, [existing.category]: true } } : config);
         setErrors(errs);
         if (Object.keys(errs).length) { window.scrollTo(0, 0); return; }
-        setBusy(true); setMessage('');
+        // The plan's limit: a new listing, or one coming back to life (rejected or expired), makes one more active listing.
+        if (!isAdmin && myListings && accountReady) {
+            const now = Date.now();
+            if (!existing || !isActive(existing, now)) {
+                const ok = canPostMore(countActive(myListings, now), resolveAccess(account, config, now));
+                if (!ok.ok) { setMessageBad(true); setMessage(tx(ok.reason === 'paused' ? 'limit_paused' : 'limit_reached', { max: ok.limit })); window.scrollTo(0, 0); return; }
+            }
+        }
+        setBusy(true); setMessage(''); setMessageBad(false);
+        let startingAccount = false;
         try {
             const byAdmin = isAdmin && !existing;
+            startingAccount = !isAdmin && !account;
             if (!isAdmin) await ensureAccount(user.uid, account, { businessName: form.businessName.trim(), ownerType: form.ownerType });
+            startingAccount = false;
             const status = byAdmin ? 'approved' : statusForSellerSubmit(account, config);
             if (existing) {
                 await updateListing({ id, existing, form, newFiles, keepPhotos, uid: user.uid, config, status: isAdmin ? existing.status : status });
@@ -120,7 +140,9 @@ const LivestockSell = () => {
             setTimeout(() => navigate('/livestock/my'), 1200);
         } catch (err) {
             console.error('livestock save failed', err);
-            setMessage(tx('err_generic') + (err && err.code ? ` (${err.code})` : ''));
+            setMessageBad(true);
+            // A refused new account is most often a phone clock that is minutes wrong (the trial start time must match the server).
+            setMessage(startingAccount && err && err.code === 'permission-denied' ? tx('err_account_start') : tx('err_generic') + (err && err.code ? ` (${err.code})` : ''));
         }
         setBusy(false);
     };
@@ -142,7 +164,8 @@ const LivestockSell = () => {
             <SEO title={tx('sell_title')} />
             <h2>{existing ? tx('edit_title') : tx('sell_title')}</h2>
             <p><Link to="/livestock/my">{tx('my_title')}</Link></p>
-            {message && <div style={{ padding: '0.8rem', background: '#ecfccb', borderRadius: 8, margin: '0.5rem 0' }}>{message}</div>}
+            {!isAdmin && !existing && accountReady && <PlanBanner account={account} items={myListings || []} config={config} tx={tx} />}
+            {message && <div style={{ padding: '0.8rem', background: messageBad ? '#fee2e2' : '#ecfccb', borderRadius: 8, margin: '0.5rem 0' }}>{message}</div>}
 
             <form onSubmit={submit} noValidate>
                 {isAdmin && !existing && (
@@ -241,10 +264,10 @@ const LivestockSell = () => {
                         </div>
                     ))}
                 </div>
-                {photoCount < config.maxPhotos && (
+                {photoCount < maxPhotos && (
                     <input type="file" accept="image/*" multiple onChange={onPickPhotos} />
                 )}
-                <div style={{ fontSize: '0.85rem', color: '#555' }}>{tx('photo_hint', { n: config.maxPhotos })}</div>
+                <div style={{ fontSize: '0.85rem', color: '#555' }}>{tx('photo_hint', { n: maxPhotos })}</div>
 
                 <label style={label}>{tx('phone')}</label>
                 <input style={box} type="tel" inputMode="tel" value={form.phone} onChange={(e) => set('phone', e.target.value)} />

@@ -58,8 +58,8 @@ export const resolveAccess = (account, config, nowMs) => {
 };
 
 // A listing counts against the limit while it is waiting for approval or live (not sold, rejected or expired).
-export const countActive = (listings, nowMs) =>
-    (listings || []).filter((l) => ['pending', 'approved'].includes(l.status) && Number(l.expiresAt) > nowMs).length;
+export const isActive = (l, nowMs) => !!l && ['pending', 'approved'].includes(l.status) && Number(l.expiresAt) > nowMs;
+export const countActive = (listings, nowMs) => (listings || []).filter((l) => isActive(l, nowMs)).length;
 
 // May this seller add one more listing? { ok } or { ok: false, reason: 'paused' | 'limit', limit }.
 export const canPostMore = (activeCount, access) => {
@@ -99,4 +99,24 @@ export const extendTrial = (account, config, nowMs, days) => {
 export const paidUntilAfter = (account, nowMs, months) => {
     const cur = num(account && account.paidUntil, 0);
     return Math.max(cur, nowMs) + Math.max(0, Math.floor(num(months, 0))) * 30 * DAY_MS;
+};
+
+// What the seller's banner says. The screen turns this into words (texts plan_<kind>, plan_remind_<remind>). Pure, so it can be tested.
+//   kind: new | trial | paid | free_after_trial | free_after_paid | paused     remind: soon | last_days | ended | null
+export const planSummary = (access, activeCount, config) => {
+    const base = { max: num(access.plan.maxActiveListings, 0), used: activeCount, plan: access.plan.name || access.planId, remind: reminderLevel(access), n: 0 };
+    switch (access.state) {
+        case 'new': return { ...base, kind: 'new', n: access.trialDaysLeft, max: base.max };
+        case 'trial': return { ...base, kind: 'trial', n: access.trialDaysLeft };
+        case 'paid': return { ...base, kind: 'paid', n: access.paidDaysLeft };
+        case 'paid_ended': return { ...base, kind: 'free_after_paid' };
+        case 'paused': return { ...base, kind: 'paused', remind: null };
+        default: return { ...base, kind: 'free_after_trial' };
+    }
+};
+
+// The WhatsApp link a seller is sent to for upgrading, from the admin's setting (digits with country code). Empty when not set.
+export const upgradeUrl = (config) => {
+    const d = String((config && config.upgradeWhatsapp) || '').replace(/\D/g, '');
+    return d.length >= 10 && d.length <= 15 ? 'https://wa.me/' + d + '?text=' + encodeURIComponent('I would like to upgrade my KisanBazaar livestock plan.') : '';
 };
