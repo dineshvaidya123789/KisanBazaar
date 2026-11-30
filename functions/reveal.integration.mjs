@@ -2,9 +2,10 @@
 // Start the emulators from the repo root:  firebase emulators:start --config firebase.emu.json --project demo-kisanbazaar
 // Then:  node functions/reveal.integration.mjs
 const PROJECT = 'demo-kisanbazaar';
-const FS = `http://127.0.0.1:9137/v1/projects/${PROJECT}/databases/(default)/documents`;
-const AUTH = 'http://127.0.0.1:9190';
-const FN = `http://127.0.0.1:5001/${PROJECT}/asia-south1/revealContact`;
+// Ports can be changed with FS_PORT, AUTH_PORT and FN_PORT when the usual ones are busy.
+const FS = `http://127.0.0.1:${process.env.FS_PORT || 9137}/v1/projects/${PROJECT}/databases/(default)/documents`;
+const AUTH = `http://127.0.0.1:${process.env.AUTH_PORT || 9190}`;
+const FN = `http://127.0.0.1:${process.env.FN_PORT || 5001}/${PROJECT}/asia-south1/revealContact`;
 const OWNER = { Authorization: 'Bearer owner', 'Content-Type': 'application/json' };
 const ADMIN_PHONE = '+919987917394';
 const DAY = 86400000;
@@ -109,6 +110,40 @@ await t('the admin raising the limit takes effect at once', async () => { await 
 for (const bad of ['abc', 0, -5, 501]) {
   await t(`a bad limit setting (${JSON.stringify(bad)}) falls back to 20`, async () => { await setConfig({ enabled: true, limit: bad }); eq((await call(buyer4.token, { listingId: 'R06' })).ok.limit, 20); });
 }
+
+console.log("the limit follows the buyer's plan");
+// A map value for the REST seed helper (nested settings such as plans).
+const M = (o) => ({ mapValue: { fields: Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'number' ? I(v) : typeof v === 'string' ? S(v) : typeof v === 'boolean' ? B(v) : M(v)])) } });
+const setPlans = (extra = {}) => put('livestockConfig/main', { enabled: B(true), revealLimitPerDay: I(20), trialDays: I(14), trialPlan: S('business'), plans: M({ free: { revealsPerDay: 2 }, business: { revealsPerDay: 5 }, pro: { revealsPerDay: 7 } }), ...extra });
+const acct = (uid, o = {}) => put(`livestockAccounts/${uid}`, { uid: S(uid), businessName: S('T'), ownerType: S('farm'), createdAt: I(o.created ?? now - 3 * DAY), ...(o.plan ? { plan: S(o.plan) } : {}), ...(o.paidUntil ? { paidUntil: I(o.paidUntil) } : {}), ...(o.trialEndsAt ? { trialEndsAt: I(o.trialEndsAt) } : {}), ...(o.paused ? { paused: B(true) } : {}) });
+const people = {};
+for (const [i, name] of ['none', 'trial', 'ended', 'paidPro', 'paidEnded', 'pausedPaid', 'override'].entries()) people[name] = await signIn('+91955000000' + i);
+await setPlans();
+const first = async (who) => (await call(people[who].token, { listingId: 'R01' }));
+await t('no livestock account: Free plan (2 a day)', async () => eq((await first('none')).ok.limit, 2));
+await t('account in its trial: the trial plan (Business, 5 a day)', async () => { await acct(people.trial.uid); eq((await first('trial')).ok.limit, 5); });
+await t('trial over: back to Free (2 a day)', async () => { await acct(people.ended.uid, { created: now - 40 * DAY }); eq((await first('ended')).ok.limit, 2); });
+await t('paid Pro plan: 7 a day', async () => { await acct(people.paidPro.uid, { created: now - 90 * DAY, plan: 'pro', paidUntil: now + 10 * DAY }); eq((await first('paidPro')).ok.limit, 7); });
+await t('paid plan ended: Free (2 a day)', async () => { await acct(people.paidEnded.uid, { created: now - 90 * DAY, plan: 'pro', paidUntil: now - DAY }); eq((await first('paidEnded')).ok.limit, 2); });
+await t('paused account: Free even with a paid plan', async () => { await acct(people.pausedPaid.uid, { created: now - 90 * DAY, plan: 'pro', paidUntil: now + 10 * DAY, paused: true }); eq((await first('pausedPaid')).ok.limit, 2); });
+await t('an old account with a later trial end set by the admin: trial plan (5 a day)', async () => { await acct(people.override.uid, { created: now - 40 * DAY, trialEndsAt: now + 2 * DAY }); eq((await first('override')).ok.limit, 5); });
+await t('the Free plan limit is enforced: the 3rd animal is refused, the 2nd allowed', async () => {
+  eq((await call(people.none.token, { listingId: 'R02' })).ok.remaining, 0);
+  eq(await call(people.none.token, { listingId: 'R03' }), { error: 'RESOURCE_EXHAUSTED', reason: 'LIMIT' });
+});
+await t('the Pro plan really allows more: 5 different animals in a row work', async () => {
+  for (const id of ['R02', 'R03', 'R04', 'R05']) eq(!!(await call(people.paidPro.token, { listingId: id })).ok, true, id);
+  eq((await call(people.paidPro.token, { listingId: 'R05' })).ok.remaining, 2);
+});
+await t('settings without plans: the general limit applies to everyone, as before', async () => {
+  await setConfig({ enabled: true, limit: 4 });
+  eq((await call(people.trial.token, { listingId: 'R06' })).ok.limit, 4);
+  eq((await call(people.none.token, { listingId: 'R06' })).ok.limit, 4);
+});
+await t('a plan with a bad number falls back to the general limit', async () => {
+  await setPlans({ plans: M({ free: { revealsPerDay: 0 }, business: { revealsPerDay: 5 } }), revealLimitPerDay: I(11) });
+  eq((await call(people.ended.token, { listingId: 'R07' })).ok.limit, 11);
+});
 
 console.log('the admin');
 await setConfig({ enabled: true, limit: 1 });

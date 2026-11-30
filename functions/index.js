@@ -8,7 +8,7 @@
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
-const { parseLimit, istDayKey, isPublicListing, validListingId } = require('./logic');
+const { parseLimit, buyerRevealLimit, istDayKey, isPublicListing, validListingId } = require('./logic');
 
 initializeApp();
 const db = getFirestore();
@@ -32,13 +32,16 @@ exports.revealContact = onCall({ region: 'asia-south1', maxInstances: 10 }, asyn
   const cfgSnap = await db.doc('livestockConfig/main').get();
   const cfg = cfgSnap.exists ? cfgSnap.data() : {};
   if (cfg.enabled !== true && !isAdmin) throw fail('failed-precondition', 'DISABLED', 'Not available yet.');
-  const limit = parseLimit(cfg.revealLimitPerDay);
 
   const listingSnap = await db.doc(`livestockListings/${listingId}`).get();
   const listing = listingSnap.exists ? listingSnap.data() : null;
   // The admin may open any listing; everyone else only an approved, unexpired one. One answer for "missing" and "hidden".
   if (!listing || (!isAdmin && !isPublicListing(listing, nowMs))) throw fail('failed-precondition', 'GONE', 'This animal is no longer available.');
   if (listing.ownerUid === uid) throw fail('failed-precondition', 'OWN', 'This is your own listing.');
+
+  // The daily allowance follows the buyer's plan (Free, trial, paid...). The admin is not limited, so needs no lookup.
+  const acctSnap = isAdmin ? null : await db.doc(`livestockAccounts/${uid}`).get();
+  const limit = isAdmin ? parseLimit(cfg.revealLimitPerDay) : buyerRevealLimit(acctSnap && acctSnap.exists ? acctSnap.data() : null, cfg, nowMs);
 
   const contactSnap = await db.doc(`livestockContacts/${listingId}`).get();
   const phone = contactSnap.exists ? contactSnap.data().phone : '';
