@@ -13,7 +13,7 @@ const List = ({ keys, tx }) => (
 );
 
 const LivestockTerms = () => {
-    const { language } = useLanguage();
+    const { language, t } = useLanguage();
     const tx = useMemo(() => makeT(language), [language]);
     return (
         <div style={{ maxWidth: 680, margin: '0.5rem auto', padding: '1rem 1.2rem 110px', background: '#fff', borderRadius: 12, lineHeight: 1.55 }}>
@@ -32,6 +32,10 @@ const LivestockTerms = () => {
             <p>{tx('tm_m1')}</p>
             <h3>{tx('tm_h5')}</h3>
             <p>{tx('tm_c1')}</p>
+            <p>
+                {t('email')}: <a href="mailto:kisanbazzar.helpdesk@gmail.com">kisanbazzar.helpdesk@gmail.com</a><br />
+                {t('phone')}: <a href="tel:+919987917394">+91 99879 17394</a>
+            </p>
         </div>
     );
 };

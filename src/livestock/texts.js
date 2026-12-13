@@ -89,7 +89,7 @@ const T = {
         tm_h4: 'What we may do',
         tm_m1: 'We may reject, hide, edit or remove a listing, or suspend an account, at any time and without notice. We may ask for proof of ownership or a vet certificate. "Verified" means we checked the documents we asked for, not that the animal is healthy or the price is fair.',
         tm_h5: 'Complaints',
-        tm_c1: 'Use the Report button on any listing. A contact for complaints will be added here before launch.',
+        tm_c1: 'Use the Report button on any listing, or contact us below. We review complaints and may remove listings where needed.',
     },
     hi: {
         sell_title: 'पशु बेचें', edit_title: 'लिस्टिंग बदलें', my_title: 'मेरे पशु', soon: 'पशु बाज़ार जल्द आ रहा है।',
@@ -180,7 +180,7 @@ const T = {
         tm_h4: 'हम क्या कर सकते हैं',
         tm_m1: 'हम किसी भी समय, बिना सूचना, कोई सूची अस्वीकार, छिपा, बदल या हटा सकते हैं, या खाता रोक सकते हैं। हम मालिकाना हक का सबूत या पशु-चिकित्सक का प्रमाणपत्र माँग सकते हैं। "सत्यापित" का मतलब है कि हमने माँगे गए कागज़ देखे हैं, यह नहीं कि पशु स्वस्थ है या कीमत ठीक है।',
         tm_h5: 'शिकायत',
-        tm_c1: 'किसी भी सूची पर "रिपोर्ट" बटन दबाएँ। शिकायत के लिए संपर्क शुरू करने से पहले यहाँ जोड़ा जाएगा।',
+        tm_c1: 'किसी भी सूची पर "रिपोर्ट" बटन दबाएँ, या नीचे दिए संपर्क पर बताएँ। हम शिकायतों की जाँच करते हैं और ज़रूरत हो तो सूची हटा सकते हैं।',
     },
     mr: {
         sell_title: 'जनावरे विका', edit_title: 'यादी बदला', my_title: 'माझी जनावरे', soon: 'पशु बाजार लवकरच येत आहे.',
@@ -271,7 +271,7 @@ const T = {
         tm_h4: 'आम्ही काय करू शकतो',
         tm_m1: 'आम्ही कधीही, सूचनेशिवाय, कोणतीही जाहिरात नाकारू, लपवू, बदलू किंवा काढू शकतो, किंवा खाते थांबवू शकतो. आम्ही मालकीचा पुरावा किंवा पशुवैद्यकाचे प्रमाणपत्र मागू शकतो. "पडताळलेले" म्हणजे आम्ही मागितलेली कागदपत्रे पाहिली आहेत, जनावर निरोगी आहे किंवा किंमत योग्य आहे असे नाही.',
         tm_h5: 'तक्रार',
-        tm_c1: 'कोणत्याही जाहिरातीवरील "रिपोर्ट" बटण दाबा. तक्रारीसाठी संपर्क सुरू करण्यापूर्वी येथे जोडला जाईल.',
+        tm_c1: 'कोणत्याही जाहिरातीवरील "रिपोर्ट" बटण दाबा, किंवा खाली दिलेल्या संपर्कावर कळवा. आम्ही तक्रारींची तपासणी करतो आणि गरज असल्यास जाहिरात काढू शकतो.',
     },
 };
 
