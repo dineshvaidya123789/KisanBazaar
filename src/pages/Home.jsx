@@ -9,6 +9,7 @@ import InterestsModal from '../components/InterestsModal';
 import SEO from '../components/SEO';
 import LiveDealsTicker from '../components/LiveDealsTicker';
 import LivestockGate from '../livestock/LivestockGate';
+import SiteDisclaimer from '../components/SiteDisclaimer';
 
 const Home = () => {
     const { t } = useLanguage();
@@ -190,6 +191,8 @@ const Home = () => {
                     </LivestockGate>
                 </div>
             </section>
+
+            <SiteDisclaimer />
 
             {/* Media & Knowledge Center - HIDDEN per user request */}
             {/*
