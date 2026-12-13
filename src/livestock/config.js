@@ -20,6 +20,7 @@ export const DEFAULT_CONFIG = {
     // after that, or when a paid period ends, the account falls back to the free plan.
     trialDays: 14,
     trialPlan: 'business',
+    freeLaunch: false,                    // true = free launch: sellers see no trial or plan banner (limits still apply; set the Free plan numbers high)
     upgradeWhatsapp: '',                  // number sellers are sent to for upgrading (digits only, with country code), set by the admin
     plans: {
         free:     { name: 'Free',     priceMonthly: 0, maxActiveListings: 2,   maxPhotos: 4, revealsPerDay: 20,  featured: false, verifiedBadge: false },

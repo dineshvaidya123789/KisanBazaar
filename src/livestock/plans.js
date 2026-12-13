@@ -147,7 +147,7 @@ export const sanitizePlans = (draft, current) => {
     return out;
 };
 
-// Trial days (1 to 90), the plan the trial gives (must exist), and the upgrade WhatsApp number (digits only, 10 to 15, or empty).
+// Trial days (1 to 90), the plan the trial gives (must exist), the upgrade WhatsApp number (digits only, 10 to 15, or empty), and the free-launch switch.
 export const sanitizePlanSettings = (draft, plans) => {
     const ids = Object.keys(plans || {});
     const digits = String((draft && draft.upgradeWhatsapp) || '').replace(/\D/g, '');
@@ -155,6 +155,7 @@ export const sanitizePlanSettings = (draft, plans) => {
         trialDays: clampInt(draft && draft.trialDays, 1, 90, 14),
         trialPlan: ids.includes(draft && draft.trialPlan) ? draft.trialPlan : (ids.includes('business') ? 'business' : ids[0] || FREE_PLAN_ID),
         upgradeWhatsapp: digits.length >= 10 && digits.length <= 15 ? digits : '',
+        freeLaunch: !!(draft && draft.freeLaunch),
     };
 };
 

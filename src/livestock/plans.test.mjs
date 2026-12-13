@@ -151,8 +151,11 @@ test('sanitizePlans keeps numbers inside safe ranges and falls back to the curre
   assert.equal(sanitizePlans({ free: { priceMonthly: 99999999999 } }, cfg.plans).free.priceMonthly, 10000000);
 });
 test('sanitizePlanSettings: trial days 1 to 90, trial plan must exist, WhatsApp number digits only', () => {
-  assert.deepEqual(sanitizePlanSettings({ trialDays: '30', trialPlan: 'pro', upgradeWhatsapp: '+91 98765-43210' }, cfg.plans), { trialDays: 30, trialPlan: 'pro', upgradeWhatsapp: '919876543210' });
-  assert.deepEqual(sanitizePlanSettings({ trialDays: '0', trialPlan: 'nope', upgradeWhatsapp: '123' }, cfg.plans), { trialDays: 1, trialPlan: 'business', upgradeWhatsapp: '' });
+  assert.deepEqual(sanitizePlanSettings({ trialDays: '30', trialPlan: 'pro', upgradeWhatsapp: '+91 98765-43210' }, cfg.plans), { trialDays: 30, trialPlan: 'pro', upgradeWhatsapp: '919876543210', freeLaunch: false });
+  assert.equal(sanitizePlanSettings({ freeLaunch: true }, cfg.plans).freeLaunch, true);
+  assert.equal(sanitizePlanSettings({ freeLaunch: false }, cfg.plans).freeLaunch, false);
+  assert.equal(sanitizePlanSettings({}, cfg.plans).freeLaunch, false);
+  assert.deepEqual(sanitizePlanSettings({ trialDays: '0', trialPlan: 'nope', upgradeWhatsapp: '123' }, cfg.plans), { trialDays: 1, trialPlan: 'business', upgradeWhatsapp: '', freeLaunch: false });
   assert.equal(sanitizePlanSettings({ trialDays: 500 }, cfg.plans).trialDays, 90);
   assert.equal(sanitizePlanSettings({ trialDays: 'x' }, cfg.plans).trialDays, 14);
   assert.equal(sanitizePlanSettings(null, cfg.plans).trialPlan, 'business');
@@ -183,4 +186,8 @@ test('accountRow: plain words for each state, over-limit and ending-soon flags',
   assert.match(row(acct({ createdAt: NOW - 90 * DAY_MS, plan: 'pro', paidUntil: NOW - DAY_MS }), 1).label, /^Paid plan ended .* now Free$/);
   assert.equal(row(acct({ paused: true }), 0).label, 'Paused'); assert.equal(row(null, 0).label, 'No account yet');
   assert.match(row(acct({ createdAt: NOW - 90 * DAY_MS, plan: 'pro', paidUntil: NOW + DAY_MS }), 1).label, /\(1 day\)$/);
+});
+test('freeLaunch: off by default, and a saved true is kept by mergeConfig', () => {
+  assert.equal(mergeConfig({}).freeLaunch, false);
+  assert.equal(mergeConfig({ freeLaunch: true }).freeLaunch, true);
 });

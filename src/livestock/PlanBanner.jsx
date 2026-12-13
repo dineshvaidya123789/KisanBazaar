@@ -9,6 +9,7 @@ const colours = {
 };
 
 const PlanBanner = ({ account, items, config, tx, nowMs = Date.now() }) => {
+    if (config && config.freeLaunch) return null; // free launch: the admin switched the trial and plan strip off for sellers
     const access = resolveAccess(account, config, nowMs);
     const s = planSummary(access, countActive(items, nowMs), config);
     const url = upgradeUrl(config);

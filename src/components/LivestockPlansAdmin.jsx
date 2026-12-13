@@ -14,7 +14,7 @@ const day = (ms) => new Date(ms).toLocaleDateString('en-IN', { day: '2-digit', m
 const PLAN_FIELDS = [['name', 'Name', 'text'], ['priceMonthly', 'Price per month (Rs)', 'number'], ['maxActiveListings', 'Active animals', 'number'], ['maxPhotos', 'Photos per animal (1-6)', 'number'], ['revealsPerDay', 'Phone numbers a buyer opens per day', 'number']];
 
 const LivestockPlansAdmin = ({ config, accounts, items, adminUid }) => {
-    const [draft, setDraft] = useState(() => ({ trialDays: config.trialDays, trialPlan: config.trialPlan, upgradeWhatsapp: config.upgradeWhatsapp || '', plans: JSON.parse(JSON.stringify(config.plans)) }));
+    const [draft, setDraft] = useState(() => ({ trialDays: config.trialDays, trialPlan: config.trialPlan, upgradeWhatsapp: config.upgradeWhatsapp || '', freeLaunch: !!config.freeLaunch, plans: JSON.parse(JSON.stringify(config.plans)) }));
     const [msg, setMsg] = useState('');
     const [payFor, setPayFor] = useState(null);       // uid of the account whose payment form is open
     const [form, setForm] = useState({});
@@ -85,6 +85,7 @@ const LivestockPlansAdmin = ({ config, accounts, items, adminUid }) => {
                         </select>
                     </label>
                     <label>Upgrade WhatsApp number (with country code)<input style={input} placeholder="919876543210" value={draft.upgradeWhatsapp} onChange={(e) => setDraft({ ...draft, upgradeWhatsapp: e.target.value })} /></label>
+                    <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" checked={!!draft.freeLaunch} onChange={(e) => setDraft({ ...draft, freeLaunch: e.target.checked })} /> Free launch: hide the trial and plan banner from sellers</label>
                 </div>
                 <div style={{ overflowX: 'auto', marginTop: 12 }}>
                     <table style={{ borderCollapse: 'collapse', fontSize: '0.9rem', textAlign: 'left' }}>
