@@ -2,9 +2,11 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import FeedbackForm from './FeedbackForm';
 import { useLanguage } from '../context/LanguageContext';
+import { makeT } from '../livestock/texts';
 
 const Footer = () => {
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
+    const tx = makeT(language);
 
     return (
         <footer style={{
@@ -55,6 +57,9 @@ const Footer = () => {
                 textAlign: 'center',
                 opacity: 0.7
             }}>
+                <div style={{ maxWidth: 760, margin: '0 auto 8px', paddingRight: 64, fontSize: '0.85rem', lineHeight: 1.5 }}>
+                    {tx('footer_disc')} <Link to="/livestock/terms" style={{ color: 'white', textDecoration: 'underline' }}>{tx('footer_terms')}</Link>
+                </div>
                 &copy; {new Date().getFullYear()} Kisan Bazaar. All rights reserved.
             </div>
         </footer>
