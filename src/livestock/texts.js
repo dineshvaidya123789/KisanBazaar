@@ -2,7 +2,7 @@
 const T = {
     en: {
         sell_title: 'Sell animals', edit_title: 'Edit listing', my_title: 'My animals', soon: 'Livestock marketplace is coming soon.',
-        login_needed: 'Please log in with your mobile number to continue.', who: 'Who are you?', individual: 'Farmer', farm: 'Farm', trader: 'Trader', fpo: 'FPO / group',
+        login_needed: 'Please log in with your mobile number to continue.', login_btn: 'Login with mobile number', who: 'Who are you?', individual: 'Farmer', farm: 'Farm', trader: 'Trader', fpo: 'FPO / group',
         business_name: 'Farm or business name (optional)', animal: 'Animal', breed: 'Breed', choose: '-- Choose --', sex: 'Male / Female', male: 'Male', female: 'Female', mixed: 'Mixed lot',
         age: 'Age (months)', weight: 'Weight (kg, optional)', milk: 'Milk per day (litres, optional)', lactations: 'Lactations (optional)', pregnancy: 'Pregnancy (months, optional)',
         quantity: 'How many animals', price: 'Price (Rs)', price_type: 'Price is', per_animal: 'per animal', per_kg: 'per kg', per_lot: 'for the whole lot',
@@ -93,7 +93,7 @@ const T = {
     },
     hi: {
         sell_title: 'पशु बेचें', edit_title: 'लिस्टिंग बदलें', my_title: 'मेरे पशु', soon: 'पशु बाज़ार जल्द आ रहा है।',
-        login_needed: 'आगे बढ़ने के लिए मोबाइल नंबर से लॉगिन करें।', who: 'आप कौन हैं?', individual: 'किसान', farm: 'फार्म', trader: 'व्यापारी', fpo: 'FPO / समूह',
+        login_needed: 'आगे बढ़ने के लिए मोबाइल नंबर से लॉगिन करें।', login_btn: 'मोबाइल नंबर से लॉगिन करें', who: 'आप कौन हैं?', individual: 'किसान', farm: 'फार्म', trader: 'व्यापारी', fpo: 'FPO / समूह',
         business_name: 'फार्म या व्यवसाय का नाम (वैकल्पिक)', animal: 'पशु', breed: 'नस्ल', choose: '-- चुनें --', sex: 'नर / मादा', male: 'नर', female: 'मादा', mixed: 'मिला-जुला लॉट',
         age: 'उम्र (महीने)', weight: 'वज़न (किलो, वैकल्पिक)', milk: 'रोज़ का दूध (लीटर, वैकल्पिक)', lactations: 'ब्यात (वैकल्पिक)', pregnancy: 'गर्भ (महीने, वैकल्पिक)',
         quantity: 'कितने पशु', price: 'कीमत (रु)', price_type: 'कीमत है', per_animal: 'प्रति पशु', per_kg: 'प्रति किलो', per_lot: 'पूरे लॉट की',
@@ -184,7 +184,7 @@ const T = {
     },
     mr: {
         sell_title: 'जनावरे विका', edit_title: 'यादी बदला', my_title: 'माझी जनावरे', soon: 'पशु बाजार लवकरच येत आहे.',
-        login_needed: 'पुढे जाण्यासाठी मोबाईल नंबरने लॉगिन करा.', who: 'तुम्ही कोण?', individual: 'शेतकरी', farm: 'फार्म', trader: 'व्यापारी', fpo: 'FPO / गट',
+        login_needed: 'पुढे जाण्यासाठी मोबाईल नंबरने लॉगिन करा.', login_btn: 'मोबाईल नंबरने लॉगिन करा', who: 'तुम्ही कोण?', individual: 'शेतकरी', farm: 'फार्म', trader: 'व्यापारी', fpo: 'FPO / गट',
         business_name: 'फार्म किंवा व्यवसायाचे नाव (ऐच्छिक)', animal: 'जनावर', breed: 'जात', choose: '-- निवडा --', sex: 'नर / मादी', male: 'नर', female: 'मादी', mixed: 'मिश्र लॉट',
         age: 'वय (महिने)', weight: 'वजन (किलो, ऐच्छिक)', milk: 'रोजचे दूध (लिटर, ऐच्छिक)', lactations: 'वेत (ऐच्छिक)', pregnancy: 'गाभण (महिने, ऐच्छिक)',
         quantity: 'किती जनावरे', price: 'किंमत (रु)', price_type: 'किंमत आहे', per_animal: 'प्रति जनावर', per_kg: 'प्रति किलो', per_lot: 'संपूर्ण लॉटची',

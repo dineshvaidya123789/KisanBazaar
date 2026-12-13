@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import SEO from '../components/SEO';
 import { useLivestockConfig } from '../livestock/useLivestockConfig';
+import LoginPrompt from '../livestock/LoginPrompt';
 import { makeT } from '../livestock/texts';
 import { unreadCount, telUrl, whatsappChatUrl, replyText } from '../livestock/logic';
 import { subscribeSellerEnquiries, setEnquiryStatus } from '../livestock/livestockService';
@@ -22,7 +23,7 @@ const LivestockInbox = () => {
     useEffect(() => (user ? subscribeSellerEnquiries(user.uid, setItems) : undefined), [user && user.uid]);
 
     if (loading || !loaded) return <div style={{ padding: 20, textAlign: 'center' }}>...</div>;
-    if (!user) return <div style={{ padding: 30, textAlign: 'center' }}><p>{tx('login_needed')}</p><Link to="/login" state={{ from: { pathname: '/livestock/inbox' } }}>Login</Link></div>;
+    if (!user) return <LoginPrompt message={tx('login_needed')} buttonText={tx('login_btn')} from='/livestock/inbox' />;
     if (!config.enabled && user.role !== 'Admin') return <div style={{ padding: 30, textAlign: 'center' }}><h2>{tx('soon')}</h2></div>;
 
     const toggle = async (q) => {

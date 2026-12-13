@@ -5,6 +5,7 @@ import { useLanguage } from '../context/LanguageContext';
 import LocationSelector from '../components/LocationSelector';
 import SEO from '../components/SEO';
 import { useLivestockConfig } from '../livestock/useLivestockConfig';
+import LoginPrompt from '../livestock/LoginPrompt';
 import { makeT } from '../livestock/texts';
 import { OWNER_TYPES, PRICE_TYPES, PURPOSES, SEXES } from '../livestock/config';
 import { enabledCategories, validateListing, statusForSellerSubmit } from '../livestock/logic';
@@ -79,10 +80,7 @@ const LivestockSell = () => {
 
     if (loading || !loaded) return <div style={{ padding: 20, textAlign: 'center' }}>...</div>;
     if (!user) return (
-        <div style={{ padding: 30, textAlign: 'center' }}>
-            <p>{tx('login_needed')}</p>
-            <Link to="/login" state={{ from: { pathname: id ? `/livestock/edit/${id}` : '/livestock/sell' } }}>Login</Link>
-        </div>
+        <LoginPrompt message={tx('login_needed')} buttonText={tx('login_btn')} from={id ? `/livestock/edit/${id}` : '/livestock/sell'} />
     );
     if (!config.enabled && !isAdmin) return <div style={{ padding: 30, textAlign: 'center' }}><h2>{tx('soon')}</h2></div>;
     if (notYours) return (

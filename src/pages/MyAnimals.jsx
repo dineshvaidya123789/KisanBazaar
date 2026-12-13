@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import SEO from '../components/SEO';
 import { useLivestockConfig } from '../livestock/useLivestockConfig';
+import LoginPrompt from '../livestock/LoginPrompt';
 import { makeT } from '../livestock/texts';
 import PhotoThumb from '../livestock/PhotoThumb';
 import PlanBanner from '../livestock/PlanBanner';
@@ -35,7 +36,7 @@ const MyAnimals = () => {
     }, [user && user.uid]);
 
     if (loading || !loaded) return <div style={{ padding: 20, textAlign: 'center' }}>...</div>;
-    if (!user) return <div style={{ padding: 30, textAlign: 'center' }}><p>{tx('login_needed')}</p><Link to="/login" state={{ from: { pathname: '/livestock/my' } }}>Login</Link></div>;
+    if (!user) return <LoginPrompt message={tx('login_needed')} buttonText={tx('login_btn')} from='/livestock/my' />;
     if (!config.enabled && user.role !== 'Admin') return <div style={{ padding: 30, textAlign: 'center' }}><h2>{tx('soon')}</h2></div>;
 
     const run = async (fn) => { setError(''); try { await fn(); } catch (e) { console.error(e); setError(tx('err_generic') + (e && e.code ? ` (${e.code})` : '')); } };
