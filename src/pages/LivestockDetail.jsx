@@ -10,6 +10,7 @@ import { fetchListing } from '../livestock/livestockService';
 import EnquiryBox from '../livestock/EnquiryBox';
 import ReportBox from '../livestock/ReportBox';
 import RevealPhone from '../livestock/RevealPhone';
+import BuyerNotes from '../livestock/BuyerNotes';
 
 const row = { display: 'flex', justifyContent: 'space-between', gap: 12, padding: '0.5rem 0', borderBottom: '1px solid #f1f5f9' };
 
@@ -100,6 +101,7 @@ const LivestockDetail = () => {
             {!isOwnerView && <RevealPhone listing={listing} user={user} tx={tx} />}
             {!isOwnerView && <EnquiryBox listing={listing} user={user} tx={tx} />}
             {!isOwnerView && <ReportBox listing={listing} user={user} tx={tx} />}
+            <BuyerNotes tx={tx} />
         </div>
     );
 };

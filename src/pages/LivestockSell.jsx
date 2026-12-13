@@ -284,7 +284,7 @@ const LivestockSell = () => {
 
                 <label style={{ display: 'flex', gap: 8, marginTop: 16, alignItems: 'flex-start' }}>
                     <input type="checkbox" checked={form.termsAccepted} onChange={(e) => set('termsAccepted', e.target.checked)} />
-                    <span>{tx('terms')}</span>
+                    <span>{tx('terms')} <Link to="/livestock/terms" target="_blank">{tx('terms_link')}</Link></span>
                 </label>
                 {errors.termsAccepted && <div style={errStyle}>{tx(errors.termsAccepted)}</div>}
 
