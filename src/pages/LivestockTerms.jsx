@@ -23,6 +23,7 @@ const LivestockTerms = () => {
             <div style={{ background: '#fef3c7', padding: '0.5rem 0.8rem', borderRadius: 8, marginBottom: 14 }}>{tx('tm_draft')}</div>
             <h3>{tx('tm_h1')}</h3>
             <p>{tx('tm_p1')}</p>
+            <p><b>{tx('bn_legal')}</b></p>
             <h3>{tx('tm_h2')}</h3>
             <List tx={tx} keys={['tm_d1', 'tm_d2', 'tm_d3', 'tm_d4', 'tm_d5', 'tm_d6']} />
             <h3>{tx('tm_h3')}</h3>

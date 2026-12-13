@@ -11,7 +11,7 @@ const BuyerNotes = ({ tx }) => (
             <li>{tx('bn_3')}</li>
             <li>{tx('bn_4')}</li>
         </ul>
-        <div style={{ color: '#475569' }}>{tx('bn_disc')} <Link to="/livestock/terms">{tx('bn_terms_link')}</Link></div>
+        <div style={{ color: '#475569' }}>{tx('bn_disc')} {tx('bn_legal')}<Link to="/livestock/terms">{tx('bn_terms_link')}</Link></div>
     </div>
 );
 
